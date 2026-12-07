@@ -9,6 +9,11 @@ December liquidity, flushed leverage, and post-halving supply capped at
 """
 
 import os
+import sys
+
+MIN_CHARS = 1
+MAX_CHARS = 800
+OUTPUT_PATH = "/output/entry.txt"
 
 ENTRY = (
     "Bitcoin trades near $47,000 on 7 December, up 7% in a day after "
@@ -24,14 +29,42 @@ ENTRY = (
 )
 
 
+def validate_entry(text: str) -> str:
+    """Return the entry text, or exit non-zero with a clear message.
+
+    The bounty requires a single text entry of 1-800 characters. A bad
+    length must fail loudly instead of writing an invalid file.
+    """
+    cleaned = text.strip()
+    if not cleaned:
+        print("error: entry text is empty or only whitespace", file=sys.stderr)
+        sys.exit(2)
+    if len(cleaned) < MIN_CHARS or len(cleaned) > MAX_CHARS:
+        print(
+            f"error: entry is {len(cleaned)} characters, "
+            f"must be {MIN_CHARS}-{MAX_CHARS}",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+    if "\n" in cleaned:
+        print("error: entry must be a single line of text", file=sys.stderr)
+        sys.exit(2)
+    return cleaned
+
+
 def main() -> None:
-    text = ENTRY.strip()
-    assert 1 <= len(text) <= 800, f"entry is {len(text)} chars, must be 1-800"
-    assert text.strip(), "entry must not be only white space"
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
+    text = validate_entry(ENTRY)
+    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
         f.write(text)
-    os.chmod("/output/entry.txt", 0o644)
+    os.chmod(OUTPUT_PATH, 0o644)
+    # Read back and confirm what was written is exactly what we validated.
+    with open(OUTPUT_PATH, "r", encoding="utf-8") as f:
+        written = f.read()
+    if written != text:
+        print("error: written entry does not match validated text", file=sys.stderr)
+        sys.exit(1)
+    print(f"wrote {OUTPUT_PATH} ({len(text)} characters)")
 
 
 if __name__ == "__main__":
